@@ -1,6 +1,7 @@
 import time
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
+
 from task_runner.database import get_connection
 
 

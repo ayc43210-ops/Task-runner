@@ -1,12 +1,12 @@
+import os
 import subprocess
 import sys
-import os
 from pathlib import Path
 
 import pytest
 
 from task_runner.database import initialize_database
-from task_runner.jobs import get_job, submit_job
+from task_runner.storage import SQLiteJobStore
 from tests.helpers import wait_until
 
 
@@ -16,9 +16,13 @@ def db_path(tmp_path: Path) -> Path:
     initialize_database(path)
     return path
 
+@pytest.fixture
+def store(db_path: Path) -> SQLiteJobStore:
+    # Returns an initialized SQLiteJobStore pointing to our temporary test db
+    return SQLiteJobStore(db_path)
 
-def test_crash_recovery(db_path:Path)->None:
-    job_id = submit_job("sleep",{"seconds": 3},db_path)
+def test_crash_recovery(db_path:Path,store:SQLiteJobStore)->None:
+    job_id = store.submit_job("sleep",{"seconds": 3})
 
     proc = subprocess.Popen(
         [sys.executable, "-m", "task_runner.worker",
@@ -31,11 +35,11 @@ def test_crash_recovery(db_path:Path)->None:
     )
 
     def start()->bool:
-        job = get_job(job_id,db_path)
+        job = store.get_job(job_id)
         return job is not None and job["status"]=="running"
     
     def ended()->bool:
-        job = get_job(job_id,db_path)
+        job = store.get_job(job_id)
         return job is not None and job["status"]=="completed"
     
     try:
@@ -59,7 +63,7 @@ def test_crash_recovery(db_path:Path)->None:
             proc2.kill()
             proc2.wait()
     
-    job  = get_job(job_id,db_path)
+    job  = store.get_job(job_id)
     assert job is not None
     assert job["status"]=="completed"
     assert job["attempts"] == 2
@@ -68,8 +72,8 @@ def test_crash_recovery(db_path:Path)->None:
     
     
 
-def test_crash_causes_duplicate_side_effect(tmp_path: Path,db_path:Path)->None:
-    job_id = submit_job("write_to_file",{"path": "file.txt","line":"yo!","request_id":"abcd123"},db_path)
+def test_crash_causes_duplicate_side_effect(tmp_path: Path,db_path:Path,store:SQLiteJobStore)->None:
+    job_id = store.submit_job("write_to_file",{"path": "file.txt","line":"yo!","request_id":"abcd123"})
 
     proc = subprocess.Popen(
         [sys.executable, "-m", "task_runner.worker",
@@ -88,7 +92,7 @@ def test_crash_causes_duplicate_side_effect(tmp_path: Path,db_path:Path)->None:
         return file.exists() and len(file.read_text().splitlines()) == 1
     
     def ended()->bool:
-        job = get_job(job_id,db_path)
+        job = store.get_job(job_id)
         return job is not None and job["status"]=="completed"
         
     try:
@@ -113,7 +117,7 @@ def test_crash_causes_duplicate_side_effect(tmp_path: Path,db_path:Path)->None:
         proc2.kill()
         proc2.wait()
     
-    job  = get_job(job_id,db_path)
+    job  = store.get_job(job_id)
     assert job is not None
     assert len(file.read_text().splitlines()) == 1
     assert job["attempts"] == 2

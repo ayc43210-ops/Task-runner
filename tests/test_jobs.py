@@ -4,17 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from tests.helpers import count_jobs
 from task_runner.database import get_connection, initialize_database
 from task_runner.jobs import (
     claim_job,
+    expire_idempotency_keys,
     get_job,
     mark_retry,
     recover_expired_leases,
     renew_lease,
     submit_job,
-    expire_idempotency_keys,
 )
+from tests.helpers import count_jobs
 
 
 @pytest.fixture

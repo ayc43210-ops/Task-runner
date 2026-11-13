@@ -1,6 +1,6 @@
 import json
-import sqlite3
 import logging
+import sqlite3
 from pathlib import Path
 
 from task_runner.database import DB_PATH, get_connection
