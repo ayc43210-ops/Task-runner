@@ -1,3 +1,9 @@
-Idempotency keys expire based on job creation time, not completion time.
-
-Leases under about 2 seconds aren’t reliable, because SQLite timestamps have one-second resolution.
+- **No handler timeouts.** The heartbeat keeps renewing a job's lease for as long as its handler is running, so a handler that hangs forever is never recovered. Only a worker that dies is.
+- **A lost lease does not stop the handler.** If a heartbeat finds the job was taken over by another worker, it stops renewing and logs a warning, but the handler keeps running. The fencing check discards its result, though any side effects still happen.
+- **One job at a time per worker process.** Concurrency comes from running several worker processes.
+- **Polling, not push.** Workers ask for jobs every `--poll-interval` seconds, so an idle worker adds up to that much latency.
+- **Retry policy is global and fixed.** The attempt limit (6) and backoff schedule are constants in `retry.py`, not per-job or configurable by flags.
+- **Minimal API.** No endpoint to list jobs, cancel one, set priorities, or submit a delayed job. Failed jobs stay in the table with their `last_error`, and are inspected through `GET /jobs/{id}` or SQL.
+- **Backend failures are not tested.** The worker loop logs errors from an unavailable database and backs off, but there is no automated test of the API or workers against a database outage.
+- **SQLite under heavy write contention.** SQLite allows one writer at a time and WAL mode is not enabled, so many workers on one SQLite file may see "database is locked". Not measured.
+- **Results are JSON text.** Handlers must return JSON-serializable data. Large results are not size-limited.
