@@ -12,3 +12,7 @@ wheels/
 
 #prompt
 *.txt
+
+*.env
+
+

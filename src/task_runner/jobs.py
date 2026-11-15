@@ -78,7 +78,7 @@ def claim_job(db_path: Path = DB_PATH, lease_seconds: float = 30) -> dict | None
             )
             RETURNING *
             """,
-            (f"+{lease_seconds} seconds",),
+            (f"{lease_seconds:+} seconds",),
         ).fetchone()
 
     return dict(row) if row else None
@@ -131,7 +131,7 @@ def mark_retry(
                 lease_expires_at = NULL
             WHERE id = ? AND status = 'running' AND attempts = ?
             """,
-            (f"+{delay_seconds} seconds", error, job_id, attempts),
+            (f"{delay_seconds:+} seconds", error, job_id, attempts),
         )
         return cursor.rowcount == 1
 
@@ -166,7 +166,7 @@ def renew_lease(job_id: int,attempts : int,lease_seconds: float,db_path:Path)->b
                     UPDATE jobs SET
                         lease_expires_at = datetime('now', ?)
                         WHERE id = ? AND status = 'running' AND attempts = ?
-                    """,(f"+{lease_seconds} seconds",job_id,attempts))
+                    """,(f"{lease_seconds:+} seconds",job_id,attempts))
     return (cursor.rowcount==1)
 
     
