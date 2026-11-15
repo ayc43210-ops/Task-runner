@@ -1,11 +1,9 @@
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
-import threading
-
-from concurrent.futures import ThreadPoolExecutor
-
 
 from task_runner.storage import PostgresJobStore
 
@@ -68,4 +66,4 @@ def test_concurrent_claims_are_distinct(pg_store) -> None:
         results = list(pool.map(lambda _: attempt(), range(8)))
 
     assert all(r is not None for r in results)
-    assert len({r[0] for r in results}) == 8
+    assert len({r["id"] for r in results}) == 8

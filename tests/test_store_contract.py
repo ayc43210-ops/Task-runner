@@ -1,8 +1,9 @@
-import pytest
-import psycopg
 import os
 
-from task_runner.storage import SQLiteJobStore,PostgresJobStore
+import psycopg
+import pytest
+
+from task_runner.storage import PostgresJobStore, SQLiteJobStore
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

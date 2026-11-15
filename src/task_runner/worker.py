@@ -10,7 +10,7 @@ from pathlib import Path
 from task_runner.handler import REGISTRY, Handler
 from task_runner.jobs import DB_PATH
 from task_runner.retry import MAX_ATTEMPTS, PermanentError, backoff_delay
-from task_runner.storage import JobStore, SQLiteJobStore
+from task_runner.storage import JobStore, make_store
 
 logger = logging.getLogger(__name__)
 
@@ -148,9 +148,10 @@ def main() -> None:
     parser.add_argument("--lease-seconds", type=float, default=30.0)
     parser.add_argument("--recovery-interval", type=float, default=10.0)
     parser.add_argument("--idempotency-ttl-hours", type=int, default=24)
+    parser.add_argument("--backend", choices=["sqlite", "postgres"], default="sqlite")
     args = parser.parse_args()
     
-    store = SQLiteJobStore(args.db_path)
+    store = make_store(args.backend,args.db_path)
     
     logger.info("worker started")
 

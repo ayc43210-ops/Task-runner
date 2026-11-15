@@ -1,5 +1,6 @@
 import psycopg
 
+
 def initialize_postgres(dsn: str)->None:
     with psycopg.connect(dsn) as conn:
         conn.execute("""

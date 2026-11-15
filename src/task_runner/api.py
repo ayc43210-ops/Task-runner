@@ -1,5 +1,7 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -7,25 +9,28 @@ from pydantic import BaseModel
 
 from task_runner.database import DB_PATH, initialize_database
 from task_runner.handler import REGISTRY
-from task_runner.storage import JobStore, SQLiteJobStore
+from task_runner.storage import JobStore, make_store
 
-app = FastAPI(title="Task Runner")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     initialize_database(DB_PATH)
     yield
+    
+app = FastAPI(title="Task Runner",lifespan=lifespan)
 
+BACKEND = os.environ.get("TASKRUNNER_BACKEND", "sqlite")
 
-def get_store()->JobStore:
-    return SQLiteJobStore(DB_PATH)
+@lru_cache
+def get_store() -> JobStore:
+    return make_store(BACKEND, DB_PATH)
 
 
 class JobRequest(BaseModel):
     type: str
     payload: dict
     idempotency_key: str | None = None
-    
+
 
 @app.post("/jobs",status_code=201)
 def create_job(request: JobRequest,store: Annotated[JobStore,Depends(get_store)])->dict:

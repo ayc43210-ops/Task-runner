@@ -14,7 +14,6 @@ from task_runner.jobs import (
     renew_lease,
     submit_job,
 )
-from tests.helpers import count_jobs
 
 
 @pytest.fixture
@@ -23,7 +22,10 @@ def db_path(tmp_path: Path) -> Path:
     initialize_database(path)
     return path
 
-
+def count_sql_jobs(db_path:Path):
+    with get_connection(db_path) as conn:
+        return conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+        
 def test_submit_and_retrieve_job(db_path: Path) -> None:
     job_id = submit_job("generate_report", {"report_id": 42}, db_path=db_path)
 
@@ -210,7 +212,7 @@ def test_same_key_returns_same_job(db_path: Path) -> None:
     second = submit_job("a", {"x": 1}, db_path, idempotency_key="k1")
 
     assert first == second
-    assert count_jobs(db_path) == 1
+    assert count_sql_jobs(db_path) == 1
 
 
 def test_different_key_creates_new_job(db_path: Path) -> None:
@@ -218,7 +220,7 @@ def test_different_key_creates_new_job(db_path: Path) -> None:
     second = submit_job("a", {"x": 1}, db_path, idempotency_key="k2")
 
     assert first != second
-    assert count_jobs(db_path) == 2
+    assert count_sql_jobs(db_path) == 2
 
 
 def test_no_key_never_collides(db_path: Path) -> None:
@@ -226,7 +228,7 @@ def test_no_key_never_collides(db_path: Path) -> None:
     second = submit_job("a", {"x": 1}, db_path)
 
     assert first != second
-    assert count_jobs(db_path) == 2
+    assert count_sql_jobs(db_path) == 2
 
 
 def test_same_key_different_payload_is_an_error(db_path: Path) -> None:
@@ -235,7 +237,7 @@ def test_same_key_different_payload_is_an_error(db_path: Path) -> None:
     with pytest.raises(ValueError):
         submit_job("a", {"x": 2}, db_path, idempotency_key="k1")
 
-    assert count_jobs(db_path) == 1
+    assert count_sql_jobs(db_path) == 1
     
 def test_completed_or_failed_jobs_idempotency_key_get_expired(db_path:Path)->None:
     job_id = submit_job("job",{},db_path,idempotency_key="k1")

@@ -1,15 +1,26 @@
 import json
-import psycopg
-import typing
-
-
+import os
 from pathlib import Path
 from typing import Protocol
 
-from psycopg.rows import dict_row,DictRow
+import psycopg
+from psycopg.rows import DictRow, dict_row
+
 from task_runner import jobs
 from task_runner.database import DB_PATH, initialize_database
 from task_runner.postgres_store import initialize_postgres
+
+
+def make_store(backend: str, db_path: Path, dsn: str | None = None) -> JobStore:
+    if backend == "sqlite":
+        return SQLiteJobStore(db_path)
+    if backend == "postgres":
+        dsn = dsn or os.environ.get("TASKRUNNER_PG_DSN")
+        if dsn is None:
+            raise SystemExit("postgres backend needs TASKRUNNER_PG_DSN (or --dsn)")
+        return PostgresJobStore(dsn)
+    raise SystemExit(f"unknown backend: {backend}")
+
 
 class JobStore(Protocol):
     """Protocol defining the storage backend interface for the task runner."""
@@ -88,7 +99,7 @@ class PostgresJobStore:
         initialize_postgres(dsn)
         
     def _connect(self) -> psycopg.Connection[DictRow]:
-        return psycopg.connect(self.dsn,row_factory=dict_row) #pyright: ignore[reportArgumentType]
+        return psycopg.connect(self.dsn,row_factory=dict_row) #pyright: ignore
 
         
     def get_job(self, job_id: int) -> dict | None:
