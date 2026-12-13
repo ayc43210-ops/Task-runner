@@ -70,6 +70,18 @@ uv run pytest tests/test_crash_recovery.py -v
 
 ## Getting started
 
+### Quickest way: Docker Compose
+
+Requires Docker with the Compose plugin.
+
+```bash
+cp .env.example .env        # then edit .env and set POSTGRES_PASSWORD
+docker compose up --build
+```
+
+This starts PostgreSQL, the API on <http://127.0.0.1:8000/docs>, and two worker containers.
+Stop with Ctrl+C; `docker compose down` removes the containers (add `-v` to delete the database too).
+
 Requires Python 3.14 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -172,7 +184,7 @@ Stated plainly, so nothing here is oversold:
 - **Force-quit leaves a job in `running`** until its lease expires and another worker recovers it.
 - **Postgres timestamps** come back in the session's time zone. They represent the correct instant but are not normalized to UTC yet.
 - **Not covered by automated tests:** [VERIFY: list anything you did not test on Postgres, for example the crash test.]
-- **No CI or Docker setup yet.** [VERIFY: remove this line if you add them.]
+- **No CI yet:**
 - **Payload size limits** [VERIFY: state whether the API limits the size of a job's payload.]
 
 ## Future work
